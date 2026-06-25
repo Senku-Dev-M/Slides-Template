@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Guion — MarketLens</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0a0a0a;
+    color: #e4e4e7;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── Barra superior ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 28px;
+    border-bottom: 1px solid #1f1f1f;
+    background: #111;
+    flex-shrink: 0;
+  }
+  .brand {
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #b8f724;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .counter {
+    font-family: monospace;
+    font-size: 13px;
+    color: #52525b;
+  }
+  .slide-title {
+    font-family: monospace;
+    font-size: 12px;
+    color: #71717a;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+
+  /* Indicador de sincronización */
+  .sync-badge {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: monospace;
+    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 99px;
+    border: 1px solid #2a2a2a;
+    transition: all .4s ease;
+  }
+  .sync-badge.connected {
+    border-color: #b8f724;
+    color: #b8f724;
+    background: rgba(184,247,36,.08);
+  }
+  .sync-badge.disconnected {
+    border-color: #3f3f46;
+    color: #52525b;
+  }
+  .sync-badge.pulse {
+    border-color: #b8f724;
+    color: #b8f724;
+    background: rgba(184,247,36,.18);
+  }
+  .sync-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    transition: all .3s;
+  }
+  .sync-badge.connected .sync-dot {
+    animation: blink 2.4s ease-in-out infinite;
+  }
+  .sync-badge.pulse .sync-dot {
+    animation: none;
+    background: #b8f724;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .3; }
+  }
+
+  /* ── Área principal ── */
+  main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 48px 72px;
+    scroll-behavior: smooth;
+  }
+
+  .eyebrow {
+    font-family: monospace;
+    font-size: 11px;
+    color: #b8f724;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    margin-bottom: 18px;
+  }
+
+  h1 {
+    font-size: 36px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.15;
+    margin-bottom: 36px;
+    border-left: 4px solid #b8f724;
+    padding-left: 20px;
+  }
+
+  .content {
+    font-size: 26px;
+    line-height: 1.75;
+    color: #d4d4d8;
+    max-width: 900px;
+  }
+
+  .content p {
+    margin-bottom: 28px;
+  }
+
+  .content strong {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .content em {
+    color: #b8f724;
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  .note {
+    margin-top: 32px;
+    padding: 18px 24px;
+    border: 1px dashed #2a2a2a;
+    border-radius: 10px;
+    font-size: 18px;
+    color: #52525b;
+    font-style: italic;
+    letter-spacing: .02em;
+  }
+
+  /* ── Barra inferior de navegación ── */
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 28px;
+    border-top: 1px solid #1f1f1f;
+    background: #111;
+    flex-shrink: 0;
+    gap: 16px;
+  }
+
+  /* Puntos de progreso */
+  .dots {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #27272a;
+    cursor: pointer;
+    transition: background .2s, transform .2s;
+  }
+  .dot.active {
+    background: #b8f724;
+    transform: scale(1.3);
+  }
+  .dot:hover { background: #52525b; }
+
+  /* Botones nav */
+  .nav-btns { display: flex; gap: 10px; }
+  button {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    color: #a1a1aa;
+    border-radius: 10px;
+    padding: 10px 28px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+    font-family: inherit;
+  }
+  button:hover { background: #222; color: #fff; border-color: #3f3f46; }
+  button.primary {
+    background: #b8f724;
+    color: #0a0a0a;
+    border-color: #b8f724;
+    font-weight: 700;
+  }
+  button.primary:hover { background: #a3e020; }
+  button:disabled { opacity: .3; cursor: default; }
+
+  .hint {
+    font-family: monospace;
+    font-size: 11px;
+    color: #3f3f46;
+  }
+
+  /* Scroll suave en main al cambiar de slide */
+  main { scroll-behavior: auto; }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="brand">MarketLens</span>
+  <div id="syncBadge" class="sync-badge disconnected">
+    <span class="sync-dot"></span>
+    <span id="syncLabel">Sin sincronizar</span>
+  </div>
+  <span class="counter" id="counter">01 / 12</span>
+</header>
+
+<main id="main">
+  <div class="eyebrow" id="eyebrow">Diapositiva 1</div>
+  <h1 id="heading">Portada</h1>
+  <div class="content" id="content"></div>
+</main>
+
+<footer>
+  <span class="hint">← → Flechas · Espacio · Clic</span>
+  <div class="dots" id="dots"></div>
+  <div class="nav-btns">
+    <button id="btnPrev" onclick="go(-1)">← Anterior</button>
+    <button id="btnNext" class="primary" onclick="go(1)">Siguiente →</button>
+  </div>
+</footer>
+
+<script>
+const SLIDES = [
+  {
+    title: "Portada",
+    eyebrow: "Diapositiva 1",
+    heading: "Portada",
+    html: `<p>"Buenos días. Soy Rodrigo Machaca y les presento <strong>MarketLens</strong>: una plataforma de inteligencia de mercado para aceleradoras e incubadoras. Empecemos por el problema."</p>`,
+  },
+  {
+    title: "Declaración del problema",
+    eyebrow: "Diapositiva 2 ⭐",
+    heading: "Declaración del problema",
+    html: `
+      <p>"El <strong>42 % de las startups fracasa por falta de mercado</strong>, no por falta de talento ni de esfuerzo. La raíz del problema es una asimetría de información: las señales ya existen —volumen de búsquedas, saturación publicitaria, quejas reales de usuarios— pero están dispersas en fuentes distintas y nadie las interpreta a tiempo.</p>
+      <p>Esto afecta al <strong>fundador</strong>, que decide sin evidencia objetiva, y a la <strong>aceleradora</strong>, que invierte mentoría y reputación en cohortes sin un diagnóstico sistemático de viabilidad. MarketLens cierra esa brecha."</p>`,
+  },
+  {
+    title: "Solución y diferenciación",
+    eyebrow: "Diapositiva 3 ⭐",
+    heading: "Solución y diferenciación",
+    html: `
+      <p>"El fundador describe su idea en lenguaje natural y, en <strong>menos de cinco minutos</strong>, recibe un <strong>veredicto de viabilidad de 0 a 100</strong> construido con datos reales de demanda, saturación competitiva y dolor del mercado · con un diagnóstico redactado por IA que explica el razonamiento detrás del número.</p>
+      <p>Pero lo que ninguna herramienta hace hoy es lo siguiente: cuando la idea no es viable, MarketLens <strong>no se limita a decir «no»</strong> · propone un <strong>pivote estratégico concreto y fundamentado</strong> en esa misma evidencia. Frente a Strategyzer o LEANSTACK —que ya incorporan IA pero son plataformas de plantillas— los diferenciadores son cuatro: <strong>señales de mercado en vivo, veredicto cuantitativo 0–100, pivote prescriptivo y licencia para programas de aceleración</strong>. Ninguna combina las cuatro. Permítanme mostrarlo."</p>`,
+  },
+  {
+    title: "Demo: Idea Inviable",
+    eyebrow: "Diapositiva 4",
+    heading: "Demo — Idea Inviable",
+    html: `
+      <p>"Primer caso: «EcoBike», red de suscripción de bicicletas eléctricas de bambú. Demanda débil, tendencia en declive y alta densidad de anuncios · veredicto de <strong>46 sobre 100</strong>, pivote recomendado. La plataforma no se detiene ahí: genera automáticamente pivotes estratégicos basados en esa misma evidencia."</p>
+      <div class="note">▶ Reproducir video (velocidad 3×)</div>`,
+  },
+  {
+    title: "Demo: Idea Viable",
+    eyebrow: "Diapositiva 5",
+    heading: "Demo — Idea Viable",
+    html: `
+      <p>"Segundo caso: «Finanzas Personales» para jóvenes latinoamericanos · señales positivas, baja competencia, <strong>85 puntos</strong>. Aquí la plataforma genera un roadmap de MVP por fases listo para ejecutar. Con el producto claro, dimensionemos la oportunidad."</p>
+      <div class="note">▶ Reproducir video (velocidad 3×)</div>`,
+  },
+  {
+    title: "Dimensionamiento del mercado",
+    eyebrow: "Diapositiva 6 ⭐",
+    heading: "Dimensionamiento del mercado",
+    html: `
+      <p>"El cliente que paga es el programa, no el fundador — por eso mido sobre unidades reales y contables.</p>
+      <p>El <strong>TAM</strong> son 7.000 programas en el mundo: <strong>USD 34 millones anuales</strong>. El <strong>SAM</strong>, 700 programas hispanohablantes: <strong>USD 3,4 millones</strong>. Y el <strong>SOM a tres años</strong>: <strong>28 programas · USD 135 mil de ARR</strong> — el 4 % del mercado servible, sin depender de crecimiento viral."</p>`,
+  },
+  {
+    title: "Modelo de negocio",
+    eyebrow: "Diapositiva 7 ⭐",
+    heading: "Modelo de negocio",
+    html: `
+      <p>"El modelo es una <strong>licencia institucional anual de USD 4.800 por programa</strong> — unos 160 dólares por fundador en cohortes de quince. Un solo contrato cubre a todo el equipo del programa.</p>
+      <p>La economía unitaria es sólida: <strong>margen bruto del 85 %</strong> porque la inferencia corre sobre un modelo gratuito en la fase MVP; cada cliente genera <strong>seis veces lo que cuesta adquirirlo</strong> — el doble del umbral saludable de mercado —; y el costo de adquisición se recupera en <strong>cinco meses</strong>. Al ser contratos anuales con alta renovación, el ingreso se acumula año tras año sin necesidad de reinvertir en adquisición para mantener la base."</p>`,
+  },
+  {
+    title: "Hoja de ruta · 18 meses",
+    eyebrow: "Diapositiva 8 ⭐",
+    heading: "Hoja de ruta · 18 meses",
+    html: `
+      <p>"El desarrollo se organiza en tres fases con criterios de salida explícitos. En el <strong>MVP, meses 1 a 6</strong>, valido los tres supuestos críticos del negocio con 30 a 40 fundadores beta: que confían en los pivotes, que perciben valor diferencial y que están dispuestos a pagar.</p>
+      <p>En <strong>Crecimiento, meses 7 a 12</strong>, lanzo el piloto comercial con 3 a 5 aceleradoras y llego a 14 programas activos · aproximadamente USD 67 mil de ARR. En <strong>Escala, meses 13 a 18</strong>, supero los 28 programas y consolido alianzas con redes regionales como GALI y ASELA."</p>`,
+  },
+  {
+    title: "Proyecciones financieras",
+    eyebrow: "Diapositiva 9 ⭐",
+    heading: "Proyecciones financieras a 3 años",
+    html: `
+      <p>"Cada costo del modelo deriva de supuestos explícitos con salarios a tasas de mercado de Latinoamérica. En el <strong>Año 1</strong> registro una pérdida controlada de <strong>USD 10.680</strong> · el único año en rojo, financiado por la ronda. En el <strong>Año 2 alcanzo el punto de equilibrio operativo</strong> con un resultado positivo de USD 11.120 — las renovaciones más las nuevas cuentas cubren todos los costos. Y en el <strong>Año 3 consolido USD 49.240 de resultado</strong> sobre 134 mil de ingresos.</p>
+      <p>El análisis de sensibilidad lo confirma: incluso en el escenario pesimista, cada cliente sigue generando más de tres veces lo que cuesta adquirirlo."</p>`,
+  },
+  {
+    title: "Solicitud: Pre-semilla USD 50.000",
+    eyebrow: "Diapositiva 10 ⭐",
+    heading: "Solicitud · Pre-semilla USD 50.000",
+    html: `
+      <p>"Propongo una <strong>ronda pre-semilla de USD 50.000</strong> que financia 18 meses de operación hasta alcanzar el punto de equilibrio en el Año 2. El uso de fondos es austero: poco más de la mitad cubre al <strong>equipo de desarrollo</strong> a tiempo completo; el resto se distribuye entre marketing y conferencias para adquirir los primeros clientes, infraestructura cloud y gastos legales de constitución.</p>
+      <p>A una valoración pre-money de <strong>USD 200.000</strong>, el inversor entraría con un <strong>20 % de participación</strong>. En el escenario base, eso representa recuperar <strong>cinco veces lo invertido</strong>; en el optimista, <strong>ocho veces</strong> · con un horizonte de retorno alineado al breakeven del Año 2."</p>`,
+  },
+  {
+    title: "Cierre",
+    eyebrow: "Diapositiva 11",
+    heading: "Cierre",
+    html: `<p>"MarketLens aplica a las ideas de los fundadores la misma disciplina que ofrece: decisiones fundamentadas en datos. Muchas gracias · quedo a sus preguntas."</p>`,
+  },
+];
+
+let current = 0;
+let ignoreNext = false;
+let syncTimeout = null;
+
+const channel = new BroadcastChannel("marketlens-sync");
+
+function setSyncState(state) {
+  const badge = document.getElementById('syncBadge');
+  const label = document.getElementById('syncLabel');
+  badge.className = 'sync-badge ' + state;
+  if (state === 'pulse') {
+    label.textContent = '↔ Sincronizando';
+    clearTimeout(syncTimeout);
+    syncTimeout = setTimeout(() => setSyncState('connected'), 800);
+  } else if (state === 'connected') {
+    label.textContent = '● Sincronizado';
+  } else {
+    label.textContent = 'Sin sincronizar';
+  }
+}
+
+// Recibir slide desde la presentación
+channel.onmessage = (e) => {
+  if (e.data?.slide !== undefined && e.data.slide !== current) {
+    ignoreNext = true;
+    current = e.data.slide;
+    render();
+    setSyncState('pulse');
+  } else if (e.data?.slide !== undefined) {
+    setSyncState('connected');
+  }
+};
+
+function render() {
+  const s = SLIDES[current];
+  document.getElementById('eyebrow').textContent = s.eyebrow;
+  document.getElementById('heading').textContent = s.heading;
+  document.getElementById('content').innerHTML = s.html;
+  document.getElementById('slideTitle').textContent = s.title;
+  document.getElementById('counter').textContent =
+    String(current + 1).padStart(2, '0') + ' / ' + SLIDES.length;
+
+  // dots
+  const dots = document.getElementById('dots');
+  dots.innerHTML = '';
+  SLIDES.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === current ? ' active' : '');
+    d.onclick = () => { current = i; render(); channel.postMessage({ slide: current }); };
+    dots.appendChild(d);
+  });
+
+  document.getElementById('btnPrev').disabled = current === 0;
+  document.getElementById('btnNext').disabled = current === SLIDES.length - 1;
+  document.getElementById('main').scrollTop = 0;
+}
+
+function go(dir) {
+  const next = current + dir;
+  if (next < 0 || next >= SLIDES.length) return;
+  current = next;
+  render();
+  if (!ignoreNext) {
+    channel.postMessage({ slide: current });
+    setSyncState('pulse');
+  }
+  ignoreNext = false;
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(1); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
+});
+
+render();
+</script>
+</body>
+</html>

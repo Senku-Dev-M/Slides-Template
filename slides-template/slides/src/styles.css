@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+  background: #f0f9f9; /* = surface; cambia junto con el tema */
+  font-family: 'Inter', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Resaltado de sintaxis (tema oscuro sobre tarjeta de código) */
+.tok-kw { color: #ff9d6e; }
+.tok-fn { color: #7dd3fc; }
+.tok-str { color: #aee9a0; }
+.tok-num { color: #ffc42a; }
+.tok-cm { color: #6f9c99; font-style: italic; }
+.tok-ann { color: #e3b8ff; }
+.tok-type { color: #9ad9d6; }
+
+/* Contenedor de diagramas Mermaid renderizados en vivo */
+.mermaid-host svg { max-width: 100%; height: auto; }

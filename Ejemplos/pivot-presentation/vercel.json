@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/guion.html", "destination": "/guion.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
